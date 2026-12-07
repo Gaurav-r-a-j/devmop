@@ -3,13 +3,15 @@
 VERSION ?= 1.0.0
 REPO ?= Gaurav-r-a-j/devmop
 
-.PHONY: help build app dmg install run test cli icon site og stats release clean
+.PHONY: help build app app-arm64 dmg install install-arm64 run test cli icon site og stats release clean
 
 help:
 	@echo "make build     Compile everything (debug)"
 	@echo "make test      Run the test suite"
 	@echo "make app       Build build/DevMop.app (universal)"
 	@echo "make install   Build and install to /Applications, then open it"
+	@echo "make app-arm64      Like app, Apple Silicon only (no full Xcode needed)"
+	@echo "make install-arm64  Like install, Apple Silicon only (no full Xcode needed)"
 	@echo "make run       Build the app and open it from build/"
 	@echo "make cli       Build the mop command-line tool to build/mop"
 	@echo "make icon      Regenerate the app icon preview in build/AppIcon.iconset"
@@ -23,8 +25,18 @@ help:
 build:
 	swift build
 
+# Command Line Tools keep the Testing framework outside the default search
+# path; point swift at it when full Xcode isn't the active developer dir.
+DEV_DIR := $(shell xcode-select -p 2>/dev/null)
+CLT_FW := $(DEV_DIR)/Library/Developer/Frameworks
+CLT_LIB := $(DEV_DIR)/Library/Developer/usr/lib
+ifeq ($(notdir $(DEV_DIR)),CommandLineTools)
+TEST_FLAGS := -Xswiftc -F$(CLT_FW) -Xlinker -F$(CLT_FW) \
+	-Xlinker -rpath -Xlinker $(CLT_FW) -Xlinker -rpath -Xlinker $(CLT_LIB)
+endif
+
 test:
-	swift test
+	swift test $(TEST_FLAGS)
 
 app:
 	VERSION=$(VERSION) ./scripts/build-app.sh
@@ -34,6 +46,12 @@ dmg: app
 
 install:
 	VERSION=$(VERSION) ./scripts/install.sh
+
+app-arm64:
+	ARCHS=arm64 VERSION=$(VERSION) ./scripts/build-app.sh
+
+install-arm64:
+	ARCHS=arm64 VERSION=$(VERSION) ./scripts/install.sh
 
 run: app
 	open build/DevMop.app

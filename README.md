@@ -21,6 +21,8 @@ make install      # build, install to /Applications and open
 make help         # every command
 ```
 
+Without full Xcode (Command Line Tools only), use `make install-arm64` to build for Apple Silicon only.
+
 ## What DevMop deletes — and never deletes
 
 Nothing is deleted until you review the list and confirm. Every item is checked again right before it's removed.

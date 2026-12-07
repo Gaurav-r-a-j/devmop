@@ -1,5 +1,6 @@
 #!/bin/zsh
 # Builds build/DevMop.app (universal) and the mop CLI.
+# Set ARCHS="arm64" to build for Apple Silicon only (works without full Xcode).
 # Set SIGN_IDENTITY="Developer ID Application: …" to sign for distribution; ad-hoc signing otherwise.
 set -euo pipefail
 
@@ -7,10 +8,12 @@ cd "$(dirname "$0")/.."
 VERSION="${VERSION:-1.0.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 APP="build/DevMop.app"
+ARCH_FLAGS=()
+for a in ${=ARCHS:-arm64 x86_64}; do ARCH_FLAGS+=(--arch "$a"); done
 
-swift build -c release --arch arm64 --arch x86_64 --product DevMop
-swift build -c release --arch arm64 --arch x86_64 --product mop
-BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
+swift build -c release "${ARCH_FLAGS[@]}" --product DevMop
+swift build -c release "${ARCH_FLAGS[@]}" --product mop
+BIN="$(swift build -c release "${ARCH_FLAGS[@]}" --show-bin-path)"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
